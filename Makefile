@@ -42,6 +42,26 @@ test-ts: node_modules $(WASM)
 	npx tsc -p .
 	node --test test/
 
+# --- Extension bundle, package, dev host ---
+# The bundle is .cjs because package.json says "type": "module" (for the tests).
+# web-tree-sitter is aliased to its CJS build: its ESM build needs import.meta.url.
+ESBUILD := npx esbuild --bundle --platform=node --format=cjs --log-level=warning \
+  --alias:web-tree-sitter=./node_modules/web-tree-sitter/web-tree-sitter.cjs
+.PHONY: build package run
+build: node_modules $(WASM)
+	npx tsc -p .
+	mkdir -p dist _build
+	$(ESBUILD) src/extension.ts --external:vscode --outfile=dist/extension.cjs --sourcemap
+	cp $(WASM) node_modules/web-tree-sitter/web-tree-sitter.wasm dist/
+	$(ESBUILD) test/bundle-smoke.ts --outfile=_build/bundle-smoke.cjs
+	node _build/bundle-smoke.cjs dist
+
+package: build
+	npx vsce package --skip-license --allow-missing-repository
+
+run: build
+	code --extensionDevelopmentPath=$(CURDIR) $(CURDIR)/examples
+
 # --- Examples are real MetaOCaml; invalid fixtures must be rejected ---
 .PHONY: check-examples
 check-examples:

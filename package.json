@@ -11,7 +11,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "build": "make build"
   },
   "dependencies": {
     "web-tree-sitter": "0.27.2"
@@ -44,6 +45,132 @@
         "scopeName": "source.metaocaml",
         "path": "./syntaxes/metaocaml.tmLanguage.json"
       }
-    ]
-  }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "stageLater",
+        "description": "MetaOCaml code at a later stage than the perspective"
+      },
+      {
+        "id": "stageEarlier",
+        "description": "MetaOCaml code at an earlier stage than the perspective"
+      },
+      {
+        "id": "stageCsp",
+        "description": "A cross-stage persistent variable, seen from its use stage"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "metaocaml",
+        "scopes": {
+          "stageLater": [
+            "string.quoted"
+          ],
+          "stageEarlier": [
+            "comment"
+          ],
+          "stageCsp": [
+            "constant.language"
+          ]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[metaocaml]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    },
+    "configuration": {
+      "title": "MetaOCaml Stage-O-Vision",
+      "properties": {
+        "metaocaml.stage.earlierStyle": {
+          "type": "string",
+          "enum": [
+            "comment",
+            "plain"
+          ],
+          "default": "comment",
+          "enumDescriptions": [
+            "The theme's comment color",
+            "The editor's plain foreground color"
+          ],
+          "description": "How code at stages earlier than the perspective is shown."
+        },
+        "metaocaml.stage.followCursor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start new buffers with the perspective following the stage under the cursor."
+        },
+        "metaocaml.csp.bindingStageStyle": {
+          "type": "string",
+          "enum": [
+            "dottedUnderline",
+            "italic",
+            "none"
+          ],
+          "default": "dottedUnderline",
+          "description": "How cross-stage persistent variables are marked when the perspective is their binder's stage."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "metaocaml.stage.up",
+        "title": "Stage perspective up",
+        "category": "MetaOCaml"
+      },
+      {
+        "command": "metaocaml.stage.down",
+        "title": "Stage perspective down",
+        "category": "MetaOCaml"
+      },
+      {
+        "command": "metaocaml.stage.off",
+        "title": "Stage perspective off",
+        "category": "MetaOCaml"
+      },
+      {
+        "command": "metaocaml.stage.pick",
+        "title": "Choose stage perspective",
+        "category": "MetaOCaml"
+      },
+      {
+        "command": "metaocaml.stage.toggleFollow",
+        "title": "Toggle stage perspective follow cursor",
+        "category": "MetaOCaml"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "metaocaml.stage.up",
+          "when": "editorLangId == metaocaml"
+        },
+        {
+          "command": "metaocaml.stage.down",
+          "when": "editorLangId == metaocaml"
+        },
+        {
+          "command": "metaocaml.stage.off",
+          "when": "editorLangId == metaocaml"
+        },
+        {
+          "command": "metaocaml.stage.pick",
+          "when": "editorLangId == metaocaml"
+        },
+        {
+          "command": "metaocaml.stage.toggleFollow",
+          "when": "editorLangId == metaocaml"
+        }
+      ]
+    }
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onLanguage:metaocaml"
+  ],
+  "categories": [
+    "Programming Languages"
+  ]
 }

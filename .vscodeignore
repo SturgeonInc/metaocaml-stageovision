@@ -1,0 +1,8 @@
+**
+!dist/extension.cjs
+!dist/tree-sitter-metaocaml.wasm
+!dist/web-tree-sitter.wasm
+!syntaxes/metaocaml.tmLanguage.json
+!language-configuration.json
+!package.json
+!THIRD_PARTY_NOTICES
