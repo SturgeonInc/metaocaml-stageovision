@@ -25,7 +25,7 @@ $(GRAMMAR)/src/parser.c: $(GRAMMAR)/grammar.js | $(UPSTREAM)
 $(WASM): $(GRAMMAR)/src/parser.c $(GRAMMAR)/src/scanner.c
 	cd $(GRAMMAR) && tree-sitter build --wasm -o tree-sitter-metaocaml.wasm .
 
-test: test-grammar test-ts
+test: test-grammar test-ts check-examples
 
 test-grammar: $(GRAMMAR)/src/parser.c $(GRAMMAR)/src/scanner.c
 	cd $(GRAMMAR) && tree-sitter test
@@ -41,3 +41,18 @@ node_modules: package.json
 test-ts: node_modules $(WASM)
 	npx tsc -p .
 	node --test test/
+
+# --- Examples are real MetaOCaml; invalid fixtures must be rejected ---
+.PHONY: check-examples
+check-examples:
+	@mkdir -p _build/examples _build/invalid
+	@set -e; for f in examples/*.meta.ml; do \
+	  cp $$f _build/examples/; \
+	  (cd _build/examples && metaocamlc -c $$(basename $$f)) || { echo "FAIL: $$f does not compile"; exit 1; }; \
+	  echo "ok: $$f compiles"; \
+	done
+	@set -e; for f in test/fixtures/invalid/*.meta.ml; do \
+	  cp $$f _build/invalid/; \
+	  if (cd _build/invalid && metaocamlc -c $$(basename $$f) 2>/dev/null); then echo "FAIL: $$f compiled"; exit 1; fi; \
+	  echo "ok: $$f rejected"; \
+	done
