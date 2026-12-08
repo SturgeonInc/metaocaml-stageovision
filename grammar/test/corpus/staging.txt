@@ -1,0 +1,157 @@
+================================================================================
+nested quotes
+================================================================================
+
+let two = .< .< 1 >. >.
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      body: (quote_expression
+        body: (quote_expression
+          body: (number))))))
+
+================================================================================
+escape extent
+================================================================================
+
+let app f x = .< .~f .~x >.
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      (parameter
+        pattern: (value_pattern))
+      (parameter
+        pattern: (value_pattern))
+      body: (quote_expression
+        body: (application_expression
+          function: (escape_expression
+            expression: (value_path
+              (value_name)))
+          argument: (escape_expression
+            expression: (value_path
+              (value_name))))))))
+
+================================================================================
+close without space
+================================================================================
+
+let t = .<.<1>.>.
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      body: (quote_expression
+        body: (quote_expression
+          body: (number))))))
+
+================================================================================
+escape of escape
+================================================================================
+
+let d x = .< .< .~(.~x) >. >.
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      (parameter
+        pattern: (value_pattern))
+      body: (quote_expression
+        body: (quote_expression
+          body: (escape_expression
+            expression: (parenthesized_expression
+              expression: (escape_expression
+                expression: (value_path
+                  (value_name))))))))))
+
+================================================================================
+staging in match, tuple, list
+================================================================================
+
+let m a = .< match .~a with Some v -> v | None -> 0 >.
+let t a b = .< (.~a, .~b) >.
+let l a = .< [ .~a; 2 ] >.
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      (parameter
+        pattern: (value_pattern))
+      body: (quote_expression
+        body: (match_expression
+          expression: (escape_expression
+            expression: (value_path
+              (value_name)))
+          (match_case
+            pattern: (constructor_pattern
+              (constructor_path
+                (constructor_name))
+              pattern: (value_pattern))
+            body: (value_path
+              (value_name)))
+          (match_case
+            pattern: (constructor_path
+              (constructor_name))
+            body: (number))))))
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      (parameter
+        pattern: (value_pattern))
+      (parameter
+        pattern: (value_pattern))
+      body: (quote_expression
+        body: (parenthesized_expression
+          expression: (tuple_expression
+            (escape_expression
+              expression: (value_path
+                (value_name)))
+            (escape_expression
+              expression: (value_path
+                (value_name))))))))
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      (parameter
+        pattern: (value_pattern))
+      body: (quote_expression
+        body: (list_expression
+          (escape_expression
+            expression: (value_path
+              (value_name)))
+          (number))))))
+
+================================================================================
+relational operator still works
+================================================================================
+
+let b = x > y
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (value_definition
+    (let_binding
+      pattern: (value_name)
+      body: (infix_expression
+        left: (value_path
+          (value_name))
+        operator: (rel_operator)
+        right: (value_path
+          (value_name))))))

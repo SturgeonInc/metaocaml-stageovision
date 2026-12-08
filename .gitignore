@@ -8,3 +8,10 @@ spike/grammar/src/parser.c
 spike/grammar/src/grammar.json
 spike/grammar/src/node-types.json
 spike/grammar/src/tree_sitter/
+.superpowers/
+# vendored upstream grammar and generated parser (real extension)
+grammar/upstream/
+grammar/src/
+grammar/*.wasm
+dist/
+_build/
