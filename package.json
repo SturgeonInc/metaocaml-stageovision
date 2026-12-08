@@ -24,5 +24,26 @@
     "typescript": "^7.0.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.4.1"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "metaocaml",
+        "aliases": [
+          "MetaOCaml"
+        ],
+        "extensions": [
+          ".meta.ml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "metaocaml",
+        "scopeName": "source.metaocaml",
+        "path": "./syntaxes/metaocaml.tmLanguage.json"
+      }
+    ]
   }
 }
