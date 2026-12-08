@@ -1,0 +1,27 @@
+{
+  "name": "metaocaml-stage-spike",
+  "displayName": "MetaOCaml stage perspective (spike)",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./out/extension.js",
+  "activationEvents": ["onLanguage:ocaml", "onLanguage:metaocaml"],
+  "contributes": {
+    "languages": [
+      { "id": "metaocaml", "aliases": ["MetaOCaml"], "extensions": [".mlq"] }
+    ],
+    "commands": [
+      { "command": "metaocamlStage.up",   "title": "MetaOCaml: Stage perspective up" },
+      { "command": "metaocamlStage.down", "title": "MetaOCaml: Stage perspective down" },
+      { "command": "metaocamlStage.off",  "title": "MetaOCaml: Stage perspective off" },
+      { "command": "metaocamlStage.followCursor", "title": "MetaOCaml: Toggle follow cursor" }
+    ],
+    "keybindings": [
+      { "command": "metaocamlStage.up",   "key": "ctrl+alt+up",   "when": "editorLangId == ocaml || editorLangId == metaocaml" },
+      { "command": "metaocamlStage.down", "key": "ctrl+alt+down", "when": "editorLangId == ocaml || editorLangId == metaocaml" }
+    ]
+  },
+  "scripts": { "build": "tsc -p ." },
+  "dependencies": { "web-tree-sitter": "0.27.2" },
+  "devDependencies": { "@types/vscode": "1.90.0", "@types/node": "^22", "typescript": "^5.6" }
+}

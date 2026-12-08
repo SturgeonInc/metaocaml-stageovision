@@ -1,0 +1,10 @@
+node_modules/
+out/
+*.wasm
+*.vsix
+# vendored upstream grammar and generated parser
+spike/grammar/upstream/
+spike/grammar/src/parser.c
+spike/grammar/src/grammar.json
+spike/grammar/src/node-types.json
+spike/grammar/src/tree_sitter/

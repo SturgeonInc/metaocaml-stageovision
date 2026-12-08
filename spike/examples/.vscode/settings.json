@@ -1,0 +1,4 @@
+{
+  // SPIKE: One Monokai does not enable semantic highlighting; force it for this folder only
+  "editor.semanticHighlighting.enabled": true
+}
