@@ -52,7 +52,7 @@ A VS Code extension for BER MetaOCaml (installed here: opam switch `5.3.0+BER`, 
 ## 5. Design
 
 ### 5.1 Files and language
-- Language id `metaocaml`, alias "MetaOCaml", extensions `.mlq` and `.meta.ml` (user).
+- Language id `metaocaml`, alias "MetaOCaml", extension `.meta.ml` (user).
 - Language configuration (comments, brackets, auto-closing) copied from the OCaml extension's `languages/` config, with `.<`/`>.` added as brackets.
 
 ### 5.2 TextMate grammar
@@ -93,13 +93,13 @@ A VS Code extension for BER MetaOCaml (installed here: opam switch `5.3.0+BER`, 
   - At any other perspective: colored like its stage.
 
 ### 5.6 Staging check
-An escape whose operand would fall below stage 0 (an escape outside any quote) gets an error diagnostic: "escape outside a quote". This is the only diagnostic.
+An escape whose operand would fall below stage 0 (an escape outside any quote) gets an error diagnostic: "escape outside a quote". Together with the stage error below, these are the only diagnostics.
 
-A resolved variable used at a *lower* stage than its binder (`.< fun x -> .~x >.`) is a stage error, and MetaOCaml rejects it. Flagging it is not part of this version (Claude's call). Such an occurrence is just colored by its stage. It is a cheap later addition once §5.5's resolution exists.
+A resolved variable used at a *lower* stage than its binder (`.< fun x -> .~x >.`) is a stage error, and MetaOCaml rejects it. ~~Flagging it is not part of this version (Claude's call). Such an occurrence is just colored by its stage. It is a cheap later addition once §5.5's resolution exists.~~ User countermand: since tracking CSP presumably already requires keeping track of variable stages, add another error diagnostic for this. If faulty assumption fallback to claude call.
 
 ### 5.7 Perspective state and UI
 - **State is per buffer** (user): a `Map<uri, Off | N>`, defaulting to Off, dropped when the document closes.
-- **The status bar item** is shown only when the active editor is `metaocaml` (user). It reads `Stage: off` / `Stage N` / `Stage N (follow)`. Clicking it opens a quick pick: Off, 0 … maxStage in the file, and a toggle for follow cursor (Claude's call; this gives the reset the user asked for).
+- **The status bar item** is shown only when the active editor is `metaocaml` (user). It reads `Stage-O-Vision: off` / `Stage-O-Vision: N` / `Stage-O-Vision: N (follow)`. Clicking it opens a quick pick: Off, 0 … maxStage in the file, and a toggle for follow cursor (Claude's call; this gives the reset the user asked for).
 - **Commands:** `metaocaml.stage.up`, `.down`, `.off` (reset), `.pick`, `.toggleFollow`. Default keys apply only when `editorLangId == metaocaml`. The builder should pick bindings free in VS Code on Linux, since the spike's Ctrl+Alt+Up/Down may clash.
 - **Follow cursor:** setting `metaocaml.stage.followCursor` (default false) sets the initial state, and the command toggles it per buffer. On a selection change, the perspective becomes the stage of the token under the cursor; it repaints only when the stage changes.
 
