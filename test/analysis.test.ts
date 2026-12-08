@@ -31,3 +31,8 @@ test('examples have no diagnostics', async () => {
     assert.deepEqual(a.diagnostics, [], f);
   }
 });
+
+test('record pun in a match is not a stage error', async () => {
+  const text = 'type r = { x : int }\nlet lift n = .< n >.\nlet g c = .< fun x -> x + .~(match c with { x } -> lift x) >.';
+  assert.deepEqual(analyzeText(await getParser(), text).diagnostics, []);
+});

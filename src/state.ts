@@ -43,6 +43,11 @@ export function stepUp(s: BufferState, maxStage: number): number {
   return s.stage === undefined ? 0 : Math.min(s.stage + 1, maxStage);
 }
 
+/** The stage to keep after an edit changed the file's max stage. */
+export function clampStage(s: BufferState, maxStage: number): number | undefined {
+  return s.stage === undefined ? undefined : Math.min(s.stage, maxStage);
+}
+
 export function stepDown(s: BufferState): number | undefined {
   return s.stage === undefined ? undefined : Math.max(0, s.stage - 1);
 }

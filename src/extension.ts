@@ -9,7 +9,7 @@ import { computeOverlay, TOKEN_TYPES } from './overlay.ts';
 import type { Overlay } from './overlay.ts';
 import { stageAt } from './stages.ts';
 import type { Span } from './stages.ts';
-import { PerspectiveStore, statusText, stepDown, stepUp } from './state.ts';
+import { clampStage, PerspectiveStore, statusText, stepDown, stepUp } from './state.ts';
 
 const LANG = 'metaocaml';
 const LEGEND = new vscode.SemanticTokensLegend([...TOKEN_TYPES], []);
@@ -155,6 +155,9 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     vscode.workspace.onDidChangeTextDocument(e => {
       if (!isOurs(e.document)) return;
       updateDiagnostics(e.document);
+      const uri = e.document.uri.toString();
+      const max = analysisFor(e.document)?.maxStage;
+      if (max !== undefined && store.set(uri, { stage: clampStage(store.get(uri), max) })) { repaint(); return; }
       vscode.window.visibleTextEditors.filter(ed => ed.document === e.document).forEach(paint);
     }),
     vscode.workspace.onDidCloseTextDocument(doc => {

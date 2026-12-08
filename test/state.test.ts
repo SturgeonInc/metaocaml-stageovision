@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PerspectiveStore, statusText, stepDown, stepUp } from '../src/state.ts';
+import { clampStage, PerspectiveStore, statusText, stepDown, stepUp } from '../src/state.ts';
 
 test('independent buffers', () => {
   const s = new PerspectiveStore(() => false);
@@ -45,4 +45,10 @@ test('stepDown floors', () => {
   assert.equal(stepDown({ stage: 0, follow: false }), 0);
   assert.equal(stepDown({ stage: 2, follow: false }), 1);
   assert.equal(stepDown({ stage: undefined, follow: false }), undefined);
+});
+
+test('clampStage after an edit lowers the max', () => {
+  assert.equal(clampStage({ stage: 3, follow: false }, 1), 1);
+  assert.equal(clampStage({ stage: 1, follow: false }, 2), 1);
+  assert.equal(clampStage({ stage: undefined, follow: false }, 0), undefined);
 });

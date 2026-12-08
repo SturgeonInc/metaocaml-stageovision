@@ -108,3 +108,10 @@ test('no resolution inside ERROR', async () => {
 test('punned labeled argument', async () => {
   assert.ok(has(await triples('let g ~x = x\nlet f x = .< g ~x >.'), ['x', 1, 0]));
 });
+
+test('punned record field in a pattern binds', async () => {
+  const ts = await triples('type r = { x : int }\nlet x = 5\nlet q = .< fun { x } -> x >.');
+  assert.ok(has(ts, ['x', 1, 1]));
+  assert.ok(!has(ts, ['x', 1, 0]));
+  assert.ok(has(await triples('type r = { x : int; y : int }\nlet f { x = a; y } = a + y'), ['y', 0, 0]));
+});

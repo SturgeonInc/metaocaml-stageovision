@@ -45,6 +45,13 @@ export function resolveNames(root: Node): Resolution[] {
       into.set(pat.text, { stage, span: spanOf(pat) });
       return into;
     }
+    if (pat.type === 'field_pattern' && !pat.childForFieldName('pattern')) {
+      // A punned field { x } (or { M.x }) binds x.
+      const field = named(pat).find(c => c.type === 'field_path');
+      const name = field && named(field).filter(c => c.type === 'field_name').at(-1);
+      if (name) into.set(name.text, { stage, span: spanOf(name) });
+      return into;
+    }
     for (const c of named(pat)) patternBinders(c, stage, into);
     return into;
   };
