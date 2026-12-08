@@ -164,7 +164,19 @@
           "when": "editorLangId == metaocaml"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "metaocaml.stage.up",
+        "key": "ctrl+alt+up",
+        "when": "editorTextFocus && editorLangId == metaocaml"
+      },
+      {
+        "command": "metaocaml.stage.down",
+        "key": "ctrl+alt+down",
+        "when": "editorTextFocus && editorLangId == metaocaml"
+      }
+    ]
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
