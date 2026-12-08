@@ -25,10 +25,19 @@ $(GRAMMAR)/src/parser.c: $(GRAMMAR)/grammar.js | $(UPSTREAM)
 $(WASM): $(GRAMMAR)/src/parser.c $(GRAMMAR)/src/scanner.c
 	cd $(GRAMMAR) && tree-sitter build --wasm -o tree-sitter-metaocaml.wasm .
 
-test: test-grammar
+test: test-grammar test-ts
 
 test-grammar: $(GRAMMAR)/src/parser.c $(GRAMMAR)/src/scanner.c
 	cd $(GRAMMAR) && tree-sitter test
 
 clean:
 	rm -rf $(GRAMMAR)/src $(WASM) dist _build
+
+# --- TypeScript ---
+node_modules: package.json
+	npm install && touch node_modules
+
+.PHONY: test-ts
+test-ts: node_modules $(WASM)
+	npx tsc -p .
+	node --test test/
