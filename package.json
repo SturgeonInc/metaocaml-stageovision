@@ -112,11 +112,12 @@
         "metaocaml.csp.bindingStageStyle": {
           "type": "string",
           "enum": [
+            "dottedUnderlineItalic",
             "dottedUnderline",
             "italic",
             "none"
           ],
-          "default": "dottedUnderline",
+          "default": "dottedUnderlineItalic",
           "description": "How cross-stage persistent variables are marked when the perspective is their binder's stage, or off."
         }
       }

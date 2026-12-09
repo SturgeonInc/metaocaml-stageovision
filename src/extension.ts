@@ -30,8 +30,8 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   status.tooltip = 'MetaOCaml stage perspective: click to choose';
 
   const plainDeco = vscode.window.createTextEditorDecorationType({ color: new vscode.ThemeColor('editor.foreground') });
-  // Solid, so a CSP use at its own stage differs from the dotted binding-stage mark.
-  const useDeco = vscode.window.createTextEditorDecorationType({ textDecoration: 'underline' });
+  // Dotted, like the binding-stage mark; the two differ by color and italics.
+  const useDeco = vscode.window.createTextEditorDecorationType({ textDecoration: 'underline dotted' });
   // Later-stage code (the string-colored stageLater tokens) is also italic: semantic token
   // scopes give it a color only, so the font style comes from a decoration.
   const laterDeco = vscode.window.createTextEditorDecorationType({ fontStyle: 'italic' });
@@ -39,10 +39,12 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const spliceDeco = vscode.window.createTextEditorDecorationType({ fontWeight: 'bold' });
   let markDeco = createMarkDecoration();
   function createMarkDecoration(): vscode.TextEditorDecorationType {
-    switch (config().get<string>('csp.bindingStageStyle', 'dottedUnderline')) {
+    // A CSP use seen from its binder's stage sits in later-stage code, which is italic too.
+    switch (config().get<string>('csp.bindingStageStyle', 'dottedUnderlineItalic')) {
+      case 'dottedUnderline': return vscode.window.createTextEditorDecorationType({ textDecoration: 'underline dotted' });
       case 'italic': return vscode.window.createTextEditorDecorationType({ fontStyle: 'italic' });
       case 'none': return vscode.window.createTextEditorDecorationType({});
-      default: return vscode.window.createTextEditorDecorationType({ textDecoration: 'underline dotted' });
+      default: return vscode.window.createTextEditorDecorationType({ textDecoration: 'underline dotted', fontStyle: 'italic' });
     }
   }
 

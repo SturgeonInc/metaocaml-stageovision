@@ -29,7 +29,7 @@ export interface Overlay {
   plain: Span[];
   /** CSP uses seen from their binder's stage, or with the perspective off: normal color plus a mark. */
   bindingMarks: Span[];
-  /** CSP uses seen from their own (persisted-to) stage: `variable.readonly` color plus a solid underline. */
+  /** CSP uses seen from their own (persisted-to) stage: `variable.readonly` color plus a dotted underline. */
   useMarks: Span[];
   /** Splices into stage n (escapes at stage n): runs of earlier-stage leaves, one piece per line, shown bold; each run is also a stageSplice token (macro color). */
   spliceMarks: Span[];
