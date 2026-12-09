@@ -106,7 +106,7 @@
         },
         "metaocaml.stage.followCursor": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "Start new buffers with the perspective following the stage under the cursor."
         },
         "metaocaml.csp.bindingStageStyle": {

@@ -13,7 +13,7 @@ A VS Code extension for BER MetaOCaml files (`.meta.ml`): OCaml-like highlightin
 - Errors: an escape outside any quote, and a variable used at a lower stage than it is bound at.
 - Objects: method parameters and `self` count as ordinary binders. Class parameters, class-level `let`s and `val`s hide outer names of the same name but are never marked, since MetaOCaml (N153) rejects instance variables inside quotes.
 
-Change the perspective from the status bar item, the Command Palette (`MetaOCaml: Stage perspective …`) or Ctrl+Alt+Up / Ctrl+Alt+Down. "Follow cursor" sets it to the stage under the cursor; a delimiter counts as its inner stage.
+Change the perspective from the status bar item, the Command Palette (`MetaOCaml: Stage perspective …`) or Ctrl+Alt+Up / Ctrl+Alt+Down. "Follow cursor" (on by default, `metaocaml.stage.followCursor`) sets it to the stage under the cursor; a delimiter counts as its inner stage.
 
 ## Build and run
 - `make test`: grammar corpus, type check, unit and golden tests, and a `metaocamlc` check that `examples/` compile and `examples/invalid/` are rejected.

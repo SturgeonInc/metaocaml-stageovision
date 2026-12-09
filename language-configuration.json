@@ -75,7 +75,7 @@
       ">."
     ]
   ],
-  "colorizedBracketPairs": [],
+  "colorizedBracketPairs": [[ "{", "}"], ["[", "]"], ["(", ")"], ["[|", "|]"], ["{|", "|}"]],
   "comments": {
     "blockComment": [
       "(*",

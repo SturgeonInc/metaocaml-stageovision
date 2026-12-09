@@ -22,7 +22,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const dist = path.join(ctx.extensionPath, 'dist');
   let parser: Parser | undefined;
   const cache = new Map<string, { version: number; analysis: Analysis }>();
-  const store = new PerspectiveStore(() => config().get<boolean>('stage.followCursor', false));
+  const store = new PerspectiveStore(() => config().get<boolean>('stage.followCursor', true));
   const tokensChanged = new vscode.EventEmitter<void>();
   const diagnostics = vscode.languages.createDiagnosticCollection(LANG);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
@@ -113,6 +113,16 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     return analysis ? stageAt(analysis, { line: p.line, character: p.character }) : 0;
   };
 
+  /** Sets following buffers to the stage under the cursor (a new buffer starts with no stage). */
+  function syncFollow(editors: readonly vscode.TextEditor[]): boolean {
+    let changed = false;
+    for (const ed of editors) {
+      const uri = ed.document.uri.toString();
+      if (isOurs(ed.document) && store.get(uri).follow) changed = store.set(uri, { stage: cursorStage(ed) }) || changed;
+    }
+    return changed;
+  }
+
   const provider: vscode.DocumentSemanticTokensProvider = {
     onDidChangeSemanticTokens: tokensChanged.event,
     provideDocumentSemanticTokens(doc) {
@@ -164,7 +174,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       if (store.set(e.textEditor.document.uri.toString(), { stage: cursorStage(e.textEditor) })) repaint();
     }),
     vscode.window.onDidChangeActiveTextEditor(updateStatus),
-    vscode.window.onDidChangeVisibleTextEditors(editors => editors.forEach(paint)),
+    vscode.window.onDidChangeVisibleTextEditors(editors => { if (syncFollow(editors)) repaint(); else editors.forEach(paint); }),
     vscode.workspace.onDidOpenTextDocument(updateDiagnostics),
     vscode.workspace.onDidChangeTextDocument(e => {
       if (!isOurs(e.document)) return;
@@ -194,6 +204,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
 
   parser = await createParser(path.join(dist, 'tree-sitter-metaocaml.wasm'), dist);
   vscode.workspace.textDocuments.forEach(updateDiagnostics);
+  syncFollow(vscode.window.visibleTextEditors);
   repaint();
 }
 
