@@ -4,7 +4,7 @@ UPSTREAM := $(GRAMMAR)/upstream
 UPSTREAM_TAG := v0.24.2
 WASM     := $(GRAMMAR)/tree-sitter-metaocaml.wasm
 
-.PHONY: grammar test test-grammar clean
+.PHONY: grammar test test-grammar test-ts check-examples build package run clean
 
 grammar: $(WASM)
 
@@ -37,7 +37,6 @@ clean:
 node_modules: package.json
 	npm install && touch node_modules
 
-.PHONY: test-ts
 test-ts: node_modules $(WASM)
 	npx tsc -p .
 	node --test test/
@@ -47,7 +46,6 @@ test-ts: node_modules $(WASM)
 # web-tree-sitter is aliased to its CJS build: its ESM build needs import.meta.url.
 ESBUILD := npx esbuild --bundle --platform=node --format=cjs --log-level=warning \
   --alias:web-tree-sitter=./node_modules/web-tree-sitter/web-tree-sitter.cjs
-.PHONY: build package run
 build: node_modules $(WASM)
 	npx tsc -p .
 	mkdir -p dist _build
@@ -62,8 +60,7 @@ package: build
 run: build
 	code --extensionDevelopmentPath=$(CURDIR) $(CURDIR)/examples
 
-# --- Examples are real MetaOCaml; invalid fixtures must be rejected ---
-.PHONY: check-examples
+# --- Examples are real MetaOCaml; examples/invalid/ must be rejected ---
 check-examples:
 	@mkdir -p _build/examples _build/invalid
 	@set -e; for f in examples/*.meta.ml; do \
@@ -71,7 +68,7 @@ check-examples:
 	  (cd _build/examples && metaocamlc -c $$(basename $$f)) || { echo "FAIL: $$f does not compile"; exit 1; }; \
 	  echo "ok: $$f compiles"; \
 	done
-	@set -e; for f in test/fixtures/invalid/*.meta.ml; do \
+	@set -e; for f in examples/invalid/*.meta.ml; do \
 	  cp $$f _build/invalid/; \
 	  if (cd _build/invalid && metaocamlc -c $$(basename $$f) 2>/dev/null); then echo "FAIL: $$f compiled"; exit 1; fi; \
 	  echo "ok: $$f rejected"; \

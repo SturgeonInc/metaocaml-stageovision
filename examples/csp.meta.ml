@@ -18,7 +18,7 @@ end
 let local_csp () =
   let n = 3 in
   let f z = z * 2 in
-  .< f n + square 2 + M.g 0 >.
+  .< f n + square 2 + M.g 0 + let x = 1 in x >.
 
 (* Names from other compilation units are never CSP'd. *)
 let external_names = .< List.map succ [1; 2] >.

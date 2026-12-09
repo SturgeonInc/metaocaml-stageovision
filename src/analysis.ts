@@ -1,6 +1,6 @@
 // Combines stage analysis and name resolution (spec §5.4–§5.6).
 import type { Node, Parser } from 'web-tree-sitter';
-import { analyzeStages } from './stages.ts';
+import { analyzeStages, comparePos } from './stages.ts';
 import type { StageDiagnostic, StageInfo } from './stages.ts';
 import { resolveNames } from './scope.ts';
 import type { Resolution } from './scope.ts';
@@ -27,7 +27,7 @@ export function analyze(root: Node): Analysis {
       end: r.end,
       message: `\`${r.name}\` is bound at stage ${r.binderStage} but used at stage ${r.stage}`,
     })),
-  ].sort((a, b) => a.start.line - b.start.line || a.start.character - b.start.character);
+  ].sort((a, b) => comparePos(a.start, b.start));
   return { ...info, csp, stageErrors, diagnostics };
 }
 

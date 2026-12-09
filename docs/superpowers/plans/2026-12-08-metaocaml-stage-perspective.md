@@ -2,6 +2,8 @@
 
 *Written by Claude on 2026-12-08 from the design doc below.*
 
+> **Note (Claude, 2026-12-08, after execution):** this plan is the record of what was built first; later changes are not edited in. Since then: the `stageCsp` token type was replaced by the standard `variable` type with modifiers `readonly` and `crossStage`; a `stageSplice` token type (superType `macro`) and bold, italic and use-stage underline decorations were added; delimiters carry their inner stage; class and object binders were added to name resolution. The design doc (§5.4, §5.5) and `README.md` describe the current behaviour.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A VS Code extension that highlights BER MetaOCaml `.meta.ml` files and adds a per-buffer "stage N perspective" overlay with CSP marks and two staging diagnostics.

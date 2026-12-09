@@ -9,7 +9,7 @@ import { getParser } from './helpers.ts';
 
 const comment: OverlayOptions = { earlierStyle: 'comment' };
 
-async function overlay(text: string, n: number, opts = comment): Promise<Overlay> {
+async function overlay(text: string, n: number | undefined, opts = comment): Promise<Overlay> {
   const lines = text.split('\n');
   return computeOverlay(analyzeText(await getParser(), text), n, opts, l => lines[l]!.length);
 }
@@ -43,17 +43,93 @@ test('n=1 colors outer earlier', async () => {
 test('csp at use stage', async () => {
   const text = 'let add_k k = .< fun y -> y + k >.';
   const at1 = await overlay(text, 1);
-  assert.equal(tokenAt(text, at1, 'k', 2)?.type, 'stageCsp');
+  const use = tokenAt(text, at1, 'k', 2);
+  assert.equal(use?.type, 'variable');
+  assert.deepEqual(use?.modifiers, ['readonly', 'crossStage']);
   const at0 = await overlay(text, 0);
   assert.equal(tokenAt(text, at0, 'k', 2), undefined);
   const k = text.lastIndexOf('k');
   assert.deepEqual(at0.bindingMarks, [{ start: { line: 0, character: k }, end: { line: 0, character: k + 1 } }]);
 });
 
+test('csp underlined at its use stage, binding mark when off', async () => {
+  const text = 'let add_k k = .< fun y -> y + k >.';
+  const k = text.lastIndexOf('k');
+  const span = { start: { line: 0, character: k }, end: { line: 0, character: k + 1 } };
+  assert.deepEqual((await overlay(text, 1)).useMarks, [span]);
+  assert.deepEqual((await overlay(text, 0)).useMarks, []);
+  const off = await overlay(text, undefined);
+  assert.deepEqual([off.tokens, off.useMarks, off.plain, off.spliceMarks], [[], [], [], []]);
+  assert.deepEqual(off.bindingMarks, [span]);
+});
+
+test('delimiters around perspective-stage code fade; those inside it do not', async () => {
+  const text = 'let t = .< .< 1 >. >.';
+  const at2 = await overlay(text, 2);
+  for (const [d, i] of [['.<', 0], ['.<', 1], ['>.', 0], ['>.', 1]] as const) {
+    assert.equal(tokenAt(text, at2, d, i)?.type, 'stageEarlier', `${d}#${i}`);
+  }
+  const at1 = await overlay(text, 1);
+  assert.equal(tokenAt(text, at1, '.<', 0)?.type, 'stageEarlier');
+  assert.equal(tokenAt(text, at1, '.<', 1), undefined);
+  const at0 = await overlay(text, 0);
+  assert.equal(tokenAt(text, at0, '.<', 0), undefined);
+  assert.equal(tokenAt(text, at0, '.<', 1)?.type, 'stageLater');
+  // An escape around stage-0 code inside a quote fades too; its operand does not.
+  const esc = 'let p x = .< .~x + 1 >.';
+  const e0 = await overlay(esc, 0);
+  assert.equal(tokenAt(esc, e0, '.~')?.type, 'stageEarlier');
+  assert.equal(tokenAt(esc, e0, 'x', 1), undefined);
+});
+
+/** Whether column `c` on line 0 lies in a splice mark. */
+const inSplice = (o: Overlay, c: number) => o.spliceMarks.some(s => s.start.character <= c && c < s.end.character);
+
+test('splice into the perspective: splice style, not greyed', async () => {
+  const text = 'let p x = .< 1 + .~(f x) >.';
+  const o = await overlay(text, 1);
+  const at = (needle: string) => text.indexOf(needle);
+  for (const t of ['.~', '(', 'f', 'x)', ')']) {
+    assert.equal(tokenAt(text, o, t)?.type, t === '.~' ? 'stageSplice' : undefined, t);
+    assert.ok(inSplice(o, at(t)) && !o.plain.some(s => s.start.character === at(t)), t);
+  }
+  assert.equal(tokenAt(text, o, 'let')?.type, 'stageEarlier');
+  assert.deepEqual(o.spliceMarks, [{ start: { line: 0, character: at('.~') }, end: { line: 0, character: at(' >.') } }]);
+  // The whole run is one macro-colored token.
+  assert.deepEqual(o.tokens.filter(t => t.type === 'stageSplice'),
+    [{ line: 0, character: at('.~'), length: at(' >.') - at('.~'), type: 'stageSplice' }]);
+  assert.deepEqual((await overlay(text, 0)).spliceMarks, []);
+});
+
+test('splice: quoted code inside keeps its color; inner splice only one stage down', async () => {
+  const text = 'let q = .< .< .~(g .<y>.) >. >.';
+  const at2 = await overlay(text, 2);
+  assert.equal(tokenAt(text, at2, 'y'), undefined);
+  assert.ok(!inSplice(at2, text.indexOf('y')));
+  assert.deepEqual(at2.spliceMarks.map(s => text.slice(s.start.character, s.end.character)), ['.~(g .<', '>.)']);
+  const deep = 'let d x = .< .< .~(.~x) >. >.';
+  const o = await overlay(deep, 2);
+  assert.deepEqual(o.spliceMarks.map(s => [s.start.character, s.end.character]),
+    [[deep.indexOf('.~'), deep.indexOf(' >.')]]);
+  const o1 = await overlay(deep, 1);
+  assert.deepEqual(o1.spliceMarks.map(s => [s.start.character, s.end.character]),
+    [[deep.indexOf('.~x'), deep.indexOf('.~x') + 3]]);
+});
+
+test('splice: perspective-stage code inside is not spliced', async () => {
+  const text = 'let m a = .< fun b -> .< b + .~(.< .~a + 1 >.) >. >.';
+  const o = await overlay(text, 2);
+  const at = (needle: string) => text.indexOf(needle);
+  // The quote around the stage-2 code is part of the splice too: only `+ 1` stands out.
+  assert.deepEqual(o.spliceMarks.map(s => text.slice(s.start.character, s.end.character)), ['.~(.< .~a', '>.)']);
+  assert.ok(!inSplice(o, at('+ 1')));
+  assert.ok(inSplice(o, at('.< .~a')));
+});
+
 test('csp from stage 1 to 2', async () => {
   const text = 'let q = .< fun b -> .< b >. >.';
   const o = await overlay(text, 2);
-  assert.equal(tokenAt(text, o, 'b', 1)?.type, 'stageCsp');
+  assert.equal(tokenAt(text, o, 'b', 1)?.type, 'variable');
   assert.equal((await overlay(text, 1)).bindingMarks.length, 1);
 });
 
@@ -75,7 +151,7 @@ test('comment gets nothing', async () => {
 
 test('sorted', async () => {
   const dir = path.resolve(import.meta.dirname, '..', 'examples');
-  for (const f of fs.readdirSync(dir)) {
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.meta.ml'))) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     for (const n of [0, 1, 2]) {
       const ts = (await overlay(text, n)).tokens;
@@ -85,4 +161,18 @@ test('sorted', async () => {
       }
     }
   }
+});
+
+test('splice: a comment inside is not painted', async () => {
+  const text = 'let p x = .< 1 + .~((* hi *) f x) >.';
+  const o = await overlay(text, 1);
+  assert.ok(!inSplice(o, text.indexOf('hi')));
+  assert.deepEqual(o.spliceMarks.map(s => text.slice(s.start.character, s.end.character)), ['.~(', 'f x)']);
+});
+
+test('csp operator is marked on the operator', async () => {
+  const text = 'let ( +++ ) a b = a + b\nlet q = .< 1 +++ 2 >.';
+  const o = await overlay(text, 1);
+  const c = text.split('\n')[1]!.indexOf('+++');
+  assert.deepEqual(o.useMarks, [{ start: { line: 1, character: c }, end: { line: 1, character: c + 3 } }]);
 });

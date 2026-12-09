@@ -6,6 +6,6 @@ let rec spower n x =
   else if n mod 2 = 0 then .< square .~(spower (n / 2) x) >.
   else .< .~x * .~(spower (n - 1) x) >.
 
-let power7 = .< fun x -> .~(spower 7 .<x>.) >.
+let power7 = .< fun x -> .~(spower 6 .<x>.) >.
 
 let () = print_endline "power ok"

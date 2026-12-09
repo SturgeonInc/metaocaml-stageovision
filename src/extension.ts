@@ -5,14 +5,14 @@ import type { Parser } from 'web-tree-sitter';
 import { createParser } from './parser.ts';
 import { analyzeText } from './analysis.ts';
 import type { Analysis } from './analysis.ts';
-import { computeOverlay, TOKEN_TYPES } from './overlay.ts';
+import { computeOverlay, TOKEN_MODIFIERS, TOKEN_TYPES } from './overlay.ts';
 import type { Overlay } from './overlay.ts';
 import { stageAt } from './stages.ts';
 import type { Span } from './stages.ts';
 import { clampStage, PerspectiveStore, statusText, stepDown, stepUp } from './state.ts';
 
 const LANG = 'metaocaml';
-const LEGEND = new vscode.SemanticTokensLegend([...TOKEN_TYPES], []);
+const LEGEND = new vscode.SemanticTokensLegend([...TOKEN_TYPES], [...TOKEN_MODIFIERS]);
 
 const isOurs = (doc: vscode.TextDocument) => doc.languageId === LANG;
 const config = () => vscode.workspace.getConfiguration('metaocaml');
@@ -30,6 +30,13 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   status.tooltip = 'MetaOCaml stage perspective: click to choose';
 
   const plainDeco = vscode.window.createTextEditorDecorationType({ color: new vscode.ThemeColor('editor.foreground') });
+  // Solid, so a CSP use at its own stage differs from the dotted binding-stage mark.
+  const useDeco = vscode.window.createTextEditorDecorationType({ textDecoration: 'underline' });
+  // Later-stage code (the string-colored stageLater tokens) is also italic: semantic token
+  // scopes give it a color only, so the font style comes from a decoration.
+  const laterDeco = vscode.window.createTextEditorDecorationType({ fontStyle: 'italic' });
+  // Splice color comes from the stageSplice semantic token (macro); only the weight is a decoration.
+  const spliceDeco = vscode.window.createTextEditorDecorationType({ fontWeight: 'bold' });
   let markDeco = createMarkDecoration();
   function createMarkDecoration(): vscode.TextEditorDecorationType {
     switch (config().get<string>('csp.bindingStageStyle', 'dottedUnderline')) {
@@ -52,7 +59,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   function overlayFor(doc: vscode.TextDocument): Overlay | undefined {
     const { stage } = store.get(doc.uri.toString());
     const analysis = analysisFor(doc);
-    if (stage === undefined || !analysis) return undefined;
+    if (!analysis) return undefined;
     const earlierStyle = config().get<'comment' | 'plain'>('stage.earlierStyle', 'comment');
     return computeOverlay(analysis, stage, { earlierStyle }, line => doc.lineAt(line).text.length);
   }
@@ -62,6 +69,10 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     const o = overlayFor(editor.document);
     editor.setDecorations(plainDeco, o ? o.plain.map(toRange) : []);
     editor.setDecorations(markDeco, o ? o.bindingMarks.map(toRange) : []);
+    editor.setDecorations(useDeco, o ? o.useMarks.map(toRange) : []);
+    editor.setDecorations(spliceDeco, o ? o.spliceMarks.map(toRange) : []);
+    editor.setDecorations(laterDeco, o ? o.tokens.filter(t => t.type === 'stageLater')
+      .map(t => new vscode.Range(t.line, t.character, t.line, t.character + t.length)) : []);
   }
 
   function updateStatus(): void {
@@ -105,7 +116,8 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     provideDocumentSemanticTokens(doc) {
       const builder = new vscode.SemanticTokensBuilder(LEGEND);
       for (const t of overlayFor(doc)?.tokens ?? []) {
-        builder.push(t.line, t.character, t.length, TOKEN_TYPES.indexOf(t.type), 0);
+        const mods = (t.modifiers ?? []).reduce((bits, m) => bits | (1 << TOKEN_MODIFIERS.indexOf(m)), 0);
+        builder.push(t.line, t.character, t.length, TOKEN_TYPES.indexOf(t.type), mods);
       }
       return builder.build();
     },
@@ -175,7 +187,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       repaint();
     }),
     { dispose: () => markDeco.dispose() },
-    plainDeco, tokensChanged, diagnostics, status,
+    plainDeco, useDeco, laterDeco, spliceDeco, tokensChanged, diagnostics, status,
   );
 
   parser = await createParser(path.join(dist, 'tree-sitter-metaocaml.wasm'), dist);

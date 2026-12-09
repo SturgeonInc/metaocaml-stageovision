@@ -56,8 +56,15 @@
         "description": "MetaOCaml code at an earlier stage than the perspective"
       },
       {
-        "id": "stageCsp",
-        "description": "A cross-stage persistent variable, seen from its use stage"
+        "id": "stageSplice",
+        "superType": "macro",
+        "description": "Earlier-stage code spliced into the perspective stage (`.~e`); shown in the macro color, bold"
+      }
+    ],
+    "semanticTokenModifiers": [
+      {
+        "id": "crossStage",
+        "description": "A cross-stage persistent variable, seen from its use stage (emitted as variable.readonly.crossStage)"
       }
     ],
     "semanticTokenScopes": [
@@ -70,8 +77,8 @@
           "stageEarlier": [
             "comment"
           ],
-          "stageCsp": [
-            "constant.language"
+          "stageSplice": [
+            "entity.name.function.preprocessor"
           ]
         }
       }
@@ -95,7 +102,7 @@
             "The theme's comment color",
             "The editor's plain foreground color"
           ],
-          "description": "How code at stages earlier than the perspective is shown."
+          "description": "How code at stages earlier than the perspective is shown. Earlier code spliced into the perspective stage is always bold, in the theme's macro color."
         },
         "metaocaml.stage.followCursor": {
           "type": "boolean",
@@ -110,7 +117,7 @@
             "none"
           ],
           "default": "dottedUnderline",
-          "description": "How cross-stage persistent variables are marked when the perspective is their binder's stage."
+          "description": "How cross-stage persistent variables are marked when the perspective is their binder's stage, or off."
         }
       }
     },

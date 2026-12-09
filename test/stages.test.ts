@@ -53,7 +53,19 @@ test('stageAt in whitespace', async () => {
   const i = await info(text);
   assert.equal(stageAt(i, { line: 0, character: text.indexOf('.<') + 3 }), 1);
   assert.equal(stageAt(i, { line: 0, character: 0 }), 0);
-  assert.equal(stageAt(i, { line: 0, character: text.indexOf('>.') + 1 }), 0);
+  assert.equal(stageAt(i, { line: 0, character: text.indexOf('>.') + 1 }), 1);
+});
+
+test('stageAt on delimiters is the inner stage', async () => {
+  const text = 'let q x = .< 1 + .~x >. + 0';
+  const i = await info(text);
+  assert.equal(stageAt(i, { line: 0, character: text.indexOf('.<') }), 1);
+  assert.equal(stageAt(i, { line: 0, character: text.indexOf('.<') + 1 }), 1);
+  assert.equal(stageAt(i, { line: 0, character: text.indexOf('.~') + 1 }), 0);
+  assert.equal(stageAt(i, { line: 0, character: text.indexOf('+ 0') }), 0);
+  assert.equal(leaf(i, '.<').inner, 1);
+  assert.equal(leaf(i, '.~').inner, 0);
+  assert.equal(leaf(i, '1').inner, undefined);
 });
 
 test('broken input', async () => {

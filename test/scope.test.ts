@@ -115,3 +115,42 @@ test('punned record field in a pattern binds', async () => {
   assert.ok(!has(ts, ['x', 1, 0]));
   assert.ok(has(await triples('type r = { x : int; y : int }\nlet f { x = a; y } = a + y'), ['y', 0, 0]));
 });
+
+// Checked with N153: method parameters and `self` are CSP'd into a quote; instance
+// variables (`val`, and class parameters seen inside the object) are rejected there.
+test('method parameters bind', async () => {
+  const ts = await triples('let k = 1\nlet o = object method m k = .< k + 1 >. end');
+  assert.deepEqual(ts.filter(t => t[0] === 'k'), [['k', 1, 0]]);
+  const [r] = (await resolve('let k = 1\nlet o = object method m k = .< k >. end')).filter(r => r.name === 'k');
+  assert.equal(r?.binder.start.line, 1);
+});
+
+test('self binds', async () => {
+  assert.ok(has(await triples('let o = object (self) method s = .< self >. end'), ['self', 1, 0]));
+});
+
+test('instance variables and class parameters shadow but are not reported', async () => {
+  for (const text of [
+    'let v = 1\nlet o = object val v = 2 method m = .< v >. end',
+    'let j = 1\nclass c j = object method n = .< j >. end',
+    'let j = 1\nclass c = fun j -> object method n = .< j >. end',
+    'let w = 1\nclass d = let w = 2 in object method n = .< w >. end',
+  ]) assert.deepEqual(await triples(text), [], text);
+});
+
+// Checked with N153: `.< (+++) 1 2 >.` prints as `.<csp_+++_1 1 2>.`.
+test('user-defined operators resolve, in every use form', async () => {
+  const text = 'let ( +++ ) a b = a + b\nlet ( !! ) x = x\nlet q = .< (+++) 1 (1 +++ !!2) >.';
+  const rs = await resolve(text);
+  const ops = rs.filter(r => r.name === '+++' || r.name === '!!');
+  assert.deepEqual(ops.map(r => [r.name, r.stage, r.binderStage]), [['+++', 1, 0], ['+++', 1, 0], ['!!', 1, 0]]);
+  // The span is the operator itself, not its parentheses.
+  const lines = text.split('\n');
+  assert.deepEqual(ops.map(r => lines[r.start.line]!.slice(r.start.character, r.end.character)), ['+++', '+++', '!!']);
+  // Built-in operators stay unresolved.
+  assert.ok(!rs.some(r => r.name === '+'));
+});
+
+test('operator bound in a quote, used in an escape: stage error', async () => {
+  assert.ok(has(await triples('let q = .< let ( +++ ) a b = a in .~(f (1 +++ 2)) >.'), ['+++', 0, 1]));
+});

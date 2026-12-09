@@ -1,12 +1,18 @@
 // Lexical name resolution with stages (spec §5.5). Only occurrences that resolve to a
 // binder in this file are reported; names from other compilation units stay unresolved.
 import type { Node } from 'web-tree-sitter';
-import { childStage, spanOf } from './stages.ts';
+import { childStage, comparePos, spanOf } from './stages.ts';
 import type { Span } from './stages.ts';
 
 export interface Resolution extends Span { name: string; stage: number; binderStage: number; binder: Span }
 
-interface Binder { stage: number; span: Span }
+/**
+ * `opaque`: the name shadows outer binders but its uses are not reported. Used for
+ * instance variables (`val`, and class parameters and class-level `let`s, which the
+ * object sees as instance variables): N153 rejects them inside brackets, so they are
+ * neither CSP nor ordinary stage errors.
+ */
+interface Binder { stage: number; span: Span; opaque?: true }
 type Members = Map<string, Binder>;
 interface Env { vars: Members; mods: Map<string, Members>; parent: Env | undefined }
 
@@ -30,50 +36,59 @@ function sameFileModule(path: Node | null, env: Env): Members | undefined {
 }
 
 const named = (n: Node) => n.namedChildren.filter((c): c is Node => c !== null);
+/** The operator inside `( +++ )`: operators are bound and looked up by their own text, without the parentheses. */
+const operatorIn = (n: Node | undefined) => (n?.type === 'parenthesized_operator' ? named(n)[0] : undefined);
 
 export function resolveNames(root: Node): Resolution[] {
   const out: Resolution[] = [];
 
   const occurrence = (nameNode: Node, binder: Binder | undefined, stage: number) => {
-    if (binder) out.push({ ...spanOf(nameNode), name: nameNode.text, stage, binderStage: binder.stage, binder: binder.span });
+    if (binder && !binder.opaque) out.push({ ...spanOf(nameNode), name: nameNode.text, stage, binderStage: binder.stage, binder: binder.span });
   };
 
   /** Binders introduced by a pattern (value_pattern anywhere below it). */
-  const patternBinders = (pat: Node | null, stage: number, into: Members = new Map()): Members => {
+  const patternBinders = (pat: Node | null, stage: number, into: Members = new Map(), opaque = false): Members => {
     if (!pat) return into;
-    if (pat.type === 'value_pattern' || pat.type === 'value_name') {
-      into.set(pat.text, { stage, span: spanOf(pat) });
+    const bind = (name: Node) => into.set(name.text, { stage, span: spanOf(name), ...(opaque && { opaque: true as const }) });
+    if (pat.type === 'value_pattern' || pat.type === 'value_name' || pat.type === 'instance_variable_name') {
+      bind(pat);
       return into;
     }
+    const op = operatorIn(pat);
+    if (op) { bind(op); return into; }
     if (pat.type === 'field_pattern' && !pat.childForFieldName('pattern')) {
       // A punned field { x } (or { M.x }) binds x.
       const field = named(pat).find(c => c.type === 'field_path');
       const name = field && named(field).filter(c => c.type === 'field_name').at(-1);
-      if (name) into.set(name.text, { stage, span: spanOf(name) });
+      if (name) bind(name);
       return into;
     }
-    for (const c of named(pat)) patternBinders(c, stage, into);
+    for (const c of named(pat)) patternBinders(c, stage, into, opaque);
     return into;
   };
 
-  /** Walks a let_binding's parameters and body; parameters scope over later ones. */
-  const walkBinding = (b: Node, env: Env, stage: number) => {
+  /**
+   * Walks the parameters and body of a let_binding, or of anything shaped like one
+   * (fun_expression, method_definition, class_binding, class_function); parameters
+   * scope over later ones.
+   */
+  const walkBinding = (b: Node, env: Env, stage: number, opaque = false) => {
     for (const c of named(b)) {
       if (c.type !== 'parameter') continue;
       const dflt = c.childForFieldName('default');
       if (dflt) walk(dflt, env, stage);
-      env = extend(env, patternBinders(c.childForFieldName('pattern'), stage));
+      env = extend(env, patternBinders(c.childForFieldName('pattern'), stage, new Map(), opaque));
     }
     const body = b.childForFieldName('body');
     if (body) walk(body, env, stage);
   };
 
   /** Walks a value_definition and returns the scope after it. */
-  const bindDefinition = (def: Node, env: Env, stage: number): Env => {
+  const bindDefinition = (def: Node, env: Env, stage: number, opaque = false): Env => {
     const isRec = def.children.some(c => c?.type === 'rec');
     const bindings = named(def).filter(c => c.type === 'let_binding');
     const vars: Members = new Map();
-    for (const b of bindings) patternBinders(b.childForFieldName('pattern'), stage, vars);
+    for (const b of bindings) patternBinders(b.childForFieldName('pattern'), stage, vars, opaque);
     const after = extend(env, vars);
     for (const b of bindings) walkBinding(b, isRec ? after : env, stage);
     return after;
@@ -120,12 +135,20 @@ export function resolveNames(root: Node): Resolution[] {
         walkItems(n, extend(env), stage);
         return;
       case 'value_path': {
-        const name = named(n).find(c => c.type === 'value_name');
+        const name = named(n).find(c => c.type === 'value_name')
+          ?? operatorIn(named(n).find(c => c.type === 'parenthesized_operator'));
         if (!name) return;
         const path = named(n).find(c => c.type === 'module_path') ?? null;
         if (!path) occurrence(name, lookupVar(env, name.text), stage);
         else occurrence(name, sameFileModule(path, env)?.get(name.text), stage);
         return;
+      }
+      case 'infix_expression':
+      case 'prefix_expression': {
+        // `a +++ b`, `!!a`: the operator is a use; built-in ones stay unresolved. Then walk the operands.
+        const op = n.childForFieldName('operator');
+        if (op) occurrence(op, lookupVar(env, op.text), stage);
+        break;
       }
       case 'labeled_argument': {
         const expr = n.childForFieldName('expression');
@@ -134,16 +157,35 @@ export function resolveNames(root: Node): Resolution[] {
         if (label) occurrence(label, lookupVar(env, label.text), stage); // ~x means ~x:x
         return;
       }
-      case 'let_expression': {
+      case 'let_expression':
+      case 'let_class_expression': {
+        // In a class expression, the object sees a `let` as an instance variable.
+        const opaque = n.type === 'let_class_expression';
         let inner = env;
-        for (const c of named(n)) if (c.type === 'value_definition') inner = bindDefinition(c, inner, stage);
+        for (const c of named(n)) if (c.type === 'value_definition') inner = bindDefinition(c, inner, stage, opaque);
         const body = n.childForFieldName('body');
         if (body) walk(body, inner, stage);
         return;
       }
       case 'fun_expression':
+      case 'method_definition':
         walkBinding(n, env, stage);
         return;
+      case 'class_binding':
+      case 'class_function':
+        // Class parameters: the object sees them as instance variables.
+        walkBinding(n, env, stage, true);
+        return;
+      case 'object_expression': {
+        // `self` and every `val` scope over the methods; a `val`'s own body sees neither.
+        const self = n.childForFieldName('self');
+        const fields = named(n).filter(c => c.id !== self?.id);
+        const vals = fields.filter(c => c.type === 'instance_variable_definition');
+        const inner = extend(env, patternBinders(self, stage));
+        for (const v of vals) patternBinders(named(v).find(c => c.type === 'instance_variable_name') ?? null, stage, inner.vars, true);
+        for (const c of fields) walk(c, vals.includes(c) ? env : inner, stage);
+        return;
+      }
       case 'match_case': {
         const inner = extend(env, patternBinders(n.childForFieldName('pattern'), stage));
         for (const c of named(n)) if (c.type === 'guard') walk(c, inner, stage);
@@ -175,5 +217,5 @@ export function resolveNames(root: Node): Resolution[] {
   };
 
   walk(root, extend(undefined), 0);
-  return out.sort((a, b) => a.start.line - b.start.line || a.start.character - b.start.character);
+  return out.sort((a, b) => comparePos(a.start, b.start));
 }

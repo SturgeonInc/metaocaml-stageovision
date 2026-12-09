@@ -9,14 +9,19 @@ const root = path.resolve(import.meta.dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 test('escape outside a quote fixture', async () => {
-  const a = analyzeText(await getParser(), read('test/fixtures/invalid/escape_outside.meta.ml'));
+  const a = analyzeText(await getParser(), read('examples/invalid/escape_outside.meta.ml'));
   assert.deepEqual(a.diagnostics.map(d => d.message), ['escape outside a quote']);
 });
 
 test('stage error fixture', async () => {
-  const a = analyzeText(await getParser(), read('test/fixtures/invalid/stage_error.meta.ml'));
+  const a = analyzeText(await getParser(), read('examples/invalid/stage_error.meta.ml'));
   assert.deepEqual(a.diagnostics.map(d => d.message), ['`x` is bound at stage 1 but used at stage 0']);
   assert.equal(a.diagnostics[0]!.start.line, 1);
+});
+
+test('nested stage error example', async () => {
+  const a = analyzeText(await getParser(), read('examples/invalid/stage_error_nested.meta.ml'));
+  assert.deepEqual(a.diagnostics.map(d => d.message), ['`y` is bound at stage 2 but used at stage 1']);
 });
 
 test('csp excludes same-stage and stage-error uses', async () => {
