@@ -52,7 +52,7 @@ test('csp at use stage', async () => {
   assert.deepEqual(at0.bindingMarks, [{ start: { line: 0, character: k }, end: { line: 0, character: k + 1 } }]);
 });
 
-test('csp underlined at its use stage, binding mark when off', async () => {
+test('csp received at its use stage, binding mark when off', async () => {
   const text = 'let add_k k = .< fun y -> y + k >.';
   const k = text.lastIndexOf('k');
   const span = { start: { line: 0, character: k }, end: { line: 0, character: k + 1 } };
@@ -61,6 +61,23 @@ test('csp underlined at its use stage, binding mark when off', async () => {
   const off = await overlay(text, undefined);
   assert.deepEqual([off.tokens, off.useMarks, off.plain, off.spliceMarks], [[], [], [], []]);
   assert.deepEqual(off.bindingMarks, [span]);
+});
+
+test('csp passing through a middle stage is both received and sent', async () => {
+  // examples/nested.meta.ml: o is bound at stage 0 and used at stage 2.
+  const text = 'let o = 1\nlet oo = .<.<o>.>.';
+  const c = text.split('\n')[1]!.indexOf('o>');
+  const span = { start: { line: 1, character: c }, end: { line: 1, character: c + 1 } };
+  const marks = async (n: number) => {
+    const o = await overlay(text, n);
+    return { use: o.useMarks, binding: o.bindingMarks, type: tokenAt(text, o, 'o>')?.type };
+  };
+  // Stage 0 only sends: no token, so no color of its own.
+  assert.deepEqual(await marks(0), { use: [], binding: [span], type: undefined });
+  // Stage 1 receives o's value and sends it on.
+  assert.deepEqual(await marks(1), { use: [span], binding: [span], type: 'variable' });
+  // Stage 2 only receives.
+  assert.deepEqual(await marks(2), { use: [span], binding: [], type: 'variable' });
 });
 
 test('delimiters around perspective-stage code fade; those inside it do not', async () => {

@@ -3,7 +3,7 @@
 
 A VS Code extension for syntax highlighting MetaOCaml files (`.meta.ml`). Color code by its stage relative to your cursor to suffer your meta language meta programs from all new **Stage Perspectives**!
 
-* **Today's quasi-quotes will be tomorrow's programs**
+* **Today is the present future of yesterday**
 * How did that variable get here? Ask me yesterday **Yesterday's programs are today's macros**
 * **CSP? See SP!!** -- cross stage persistent variables have been lovingly underlined. In the present they appear normal, but wait- what's that? Oh! Oh my!! It appears that in the future they have become... as constants!
 * Oh, and enough of that wibbly wobbly timey wimey nonsense! [Stage errors]

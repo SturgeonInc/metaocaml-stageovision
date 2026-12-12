@@ -27,9 +27,17 @@ export interface Overlay {
   tokens: OverlayToken[];
   /** Earlier-stage code to paint in the editor foreground (earlierStyle 'plain'). */
   plain: Span[];
-  /** CSP uses seen from their binder's stage, or with the perspective off: normal color plus a mark. */
+  /**
+   * CSP uses whose value stage n sends on to a later stage (binder stage <= n < use stage),
+   * or every CSP use with the perspective off: no color of their own, plus the
+   * `bindingStageStyle` mark (dotted underline and italics by default).
+   */
   bindingMarks: Span[];
-  /** CSP uses seen from their own (persisted-to) stage: `variable.readonly` color plus a dotted underline. */
+  /**
+   * CSP uses whose value stage n has received from an earlier stage (binder stage < n <= use
+   * stage): `variable.readonly` color, shown bold like spliced code (both come from earlier stages).
+   * Between the two stages a use is in both lists.
+   */
   useMarks: Span[];
   /** Splices into stage n (escapes at stage n): runs of earlier-stage leaves, one piece per line, shown bold; each run is also a stageSplice token (macro color). */
   spliceMarks: Span[];
@@ -99,9 +107,15 @@ export function computeOverlay(
     const spliced = isSpliced(leaf);
     if (!spliced) flush();
     const r = csp.get(key(leaf));
-    if (r && r.stage === n) {
-      out.useMarks.push(bare(leaf));
-      push(leaf, 'variable');
+    // A CSP use sits at or above n here, so it is never spliced earlier code.
+    const receives = r !== undefined && r.binderStage < n && n <= r.stage;
+    const sends = r !== undefined && r.binderStage <= n && n < r.stage;
+    if (receives || sends) {
+      if (receives) {
+        out.useMarks.push(bare(leaf));
+        push(leaf, 'variable');
+      }
+      if (sends) out.bindingMarks.push(bare(leaf));
     } else if (spliced) {
       // Earlier code spliced in, and the splice's own `.~`: the splice style, nothing else.
       for (const { line, from, to } of linePieces(leaf, lineLength)) {
@@ -110,8 +124,6 @@ export function computeOverlay(
         }
         else { flush(); run = { start: { line, character: from }, end: { line, character: to } }; }
       }
-    } else if (r && r.binderStage === n) {
-      out.bindingMarks.push(bare(leaf));
     } else {
       const rel = relation(leaf, n);
       if (rel === 'later') push(leaf, 'stageLater');

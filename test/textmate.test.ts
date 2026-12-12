@@ -39,3 +39,18 @@ test('staging delimiters and OCaml basics', async () => {
   assert.ok(scopesOf('2')[0]?.some(s => s.startsWith('constant.numeric')));
   assert.equal(toks[0]?.scopes[0], 'source.metaocaml');
 });
+
+test('MetaOCaml library functions and the run operator', async () => {
+  const toks = await tokenize('let f c = Codelib.letl (genlet c) (fun x -> !. x) ; Runcode.run c ; seqs [] ; let letl = 1 in letl');
+  const scopesOf = (text: string) => toks.filter(t => t.text === text).map(t => t.scopes);
+  const lib = 'support.function.metaocaml';
+  for (const name of ['genlet', 'run', 'seqs']) assert.ok(scopesOf(name)[0]?.includes(lib), `${name}: ${JSON.stringify(toks)}`);
+  const letls = scopesOf('letl');
+  assert.equal(letls.length, 3, JSON.stringify(toks));
+  assert.ok(letls[0]?.includes(lib), 'qualified Codelib.letl');
+  assert.ok(!letls[1]?.includes(lib), 'a let-bound letl is a binder, not the library function');
+  assert.ok(scopesOf('!.')[0]?.includes('keyword.operator.staging.run.metaocaml'), JSON.stringify(toks));
+  // Other prefix operators that start with !. keep the generic operator scope.
+  const other = await tokenize('!.~x');
+  assert.ok(!other[0]?.scopes.includes('keyword.operator.staging.run.metaocaml'), JSON.stringify(other));
+});

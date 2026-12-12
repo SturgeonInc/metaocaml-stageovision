@@ -37,6 +37,9 @@
       "include": "#staging"
     },
     {
+      "include": "#library"
+    },
+    {
       "include": "#operators"
     },
     {
@@ -895,6 +898,21 @@
       "comment": "MetaOCaml brackets .< >. and escape .~ (before operators, which would swallow >.>.)",
       "match": "\\.<|>\\.|\\.~",
       "name": "keyword.operator.staging.metaocaml"
+    },
+    "library": {
+      "comment": "BER MetaOCaml N153 library (Codelib, Runcode): ordinary functions, not reserved words, so a let-bound name is still a binder (#bindings runs first)",
+      "patterns": [
+        {
+          "comment": "Runcode.( !. ), only as its own token: !.~ etc. are other prefix operators",
+          "match": "!\\.(?![~!?$&*+\\-/=>@^|%<:.])",
+          "name": "keyword.operator.staging.run.metaocaml"
+        },
+        {
+          "comment": "let insertion, code utilities, and Runcode.run",
+          "match": "\\b(letl|letlv|genlet|genletv|with_locus|with_locus_rec|mkgenlet|locus_global|close_code|close_code_delay_check|open_code|print_code|print_closed_code|format_code|seq|seqs|make_match|run)\\b(?!')",
+          "name": "support.function.metaocaml"
+        }
+      ]
     }
   }
 }
