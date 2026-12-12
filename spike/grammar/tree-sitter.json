@@ -1,7 +1,0 @@
-{
-  "grammars": [
-    { "name": "metaocaml", "camelcase": "MetaOCaml", "scope": "source.metaocaml",
-      "path": ".", "file-types": ["ml"] }
-  ],
-  "metadata": { "version": "0.0.1", "license": "MIT", "description": "spike" }
-}

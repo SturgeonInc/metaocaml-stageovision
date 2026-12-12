@@ -12,14 +12,14 @@ A VS Code extension for syntax highlighting MetaOCaml files (`.meta.ml`). Color 
 ## Buttons and Dials
 [keybinds]
 
-Change the perspective from the status bar item, the Command Palette (`MetaOCaml: Stage perspective …`) or Ctrl+Alt+Up / Ctrl+Alt+Down. "Follow cursor" (on by default, `metaocaml.stage.followCursor`) sets it to the stage under the cursor; a delimiter counts as its inner stage.
+Change the perspective from the status bar item, the Command Palette (`MetaOCaml: Stage perspective …`) or Ctrl+Alt+Up / Ctrl+Alt+Down. "Follow cursor" sets it to the stage under the cursor; a delimiter counts as its inner stage. The setting `metaocaml.stage.default` (Settings → Extensions → MetaOCaml Stage-O-Vision) picks the state of newly opened buffers: Off, Manual (stage 0) or Follow cursor (the default).
 
 ## No thanks, just the regular for me please.
 For those luddites with only the most austerely vanilla tastes, Stage-O-Vision's **Stage Perspectives** may be disabled to leave behind regular syntax highlighting for MetaOCaml.
 
 ## Build if you must, run if you can
 - `make test`: grammar corpus, type check, unit and golden tests, and a `metaocamlc` check that `examples/` compile and `examples/invalid/` are rejected.
-- `make build`, `make package` (`.vsix`), `make run` (development window on `examples/`).
+- `make build`, `make package` (`.vsix`), `make demo` (development window on `examples/`).
 - Manual checks: `docs/manual-checklist.md`. Design: `docs/superpowers/specs/`.
 
 ## Notes

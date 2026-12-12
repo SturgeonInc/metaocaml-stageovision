@@ -3,18 +3,30 @@
 /** `stage` undefined means the perspective is off. */
 export interface BufferState { stage: number | undefined; follow: boolean }
 
+/** Setting `metaocaml.stage.default`: Stage-O-Vision ::= Off | On(follow cursor ::= off | on). */
+export type StageMode = 'off' | 'manual' | 'followCursor';
+
+/** A new buffer's state. Manual starts at stage 0; follow starts with no stage until the cursor is read. */
+export function initialState(mode: StageMode): BufferState {
+  switch (mode) {
+    case 'off': return { stage: undefined, follow: false };
+    case 'manual': return { stage: 0, follow: false };
+    case 'followCursor': return { stage: undefined, follow: true };
+  }
+}
+
 export class PerspectiveStore {
   private readonly states = new Map<string, BufferState>();
-  private readonly defaultFollow: () => boolean;
+  private readonly defaultMode: () => StageMode;
 
-  constructor(defaultFollow: () => boolean) {
-    this.defaultFollow = defaultFollow;
+  constructor(defaultMode: () => StageMode) {
+    this.defaultMode = defaultMode;
   }
 
   get(uri: string): BufferState {
     let s = this.states.get(uri);
     if (!s) {
-      s = { stage: undefined, follow: this.defaultFollow() };
+      s = initialState(this.defaultMode());
       this.states.set(uri, s);
     }
     return { ...s };

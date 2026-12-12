@@ -99,10 +99,10 @@ An escape whose operand would fall below stage 0 (an escape outside any quote) g
 A resolved variable used at a *lower* stage than its binder (`.< fun x -> .~x >.`) is a stage error, and MetaOCaml rejects it. ~~Flagging it is not part of this version (Claude's call). Such an occurrence is just colored by its stage. It is a cheap later addition once §5.5's resolution exists.~~ User countermand: since tracking CSP presumably already requires keeping track of variable stages, add another error diagnostic for this. If faulty assumption fallback to claude call.
 
 ### 5.7 Perspective state and UI
-- **State is per buffer** (user): a `Map<uri, Off | N>`, defaulting to Off, dropped when the document closes.
+- **State is per buffer** (user): a `Map<uri, Off | N>`, starting from the `metaocaml.stage.default` setting (§5.7, Follow cursor), dropped when the document closes.
 - **The status bar item** is shown only when the active editor is `metaocaml` (user). It reads `Stage-O-Vision: off` / `Stage-O-Vision: N` / `Stage-O-Vision: N (follow)`. Clicking it opens a quick pick: Off, 0 … maxStage in the file, and a toggle for follow cursor (Claude's call; this gives the reset the user asked for).
 - **Commands:** `metaocaml.stage.up`, `.down`, `.off` (reset), `.pick`, `.toggleFollow`. Default keys apply only when `editorLangId == metaocaml`. The builder should pick bindings free in VS Code on Linux, since the spike's Ctrl+Alt+Up/Down may clash.
-- **Follow cursor:** setting `metaocaml.stage.followCursor` (default false) sets the initial state, and the command toggles it per buffer. On a selection change, the perspective becomes the stage of the token under the cursor; it repaints only when the stage changes.
+- **Follow cursor:** the command toggles it per buffer. The initial state of a new buffer comes from the setting `metaocaml.stage.default` = `off` | `manual` (stage 0) | `followCursor` (default), which encodes Stage-O-Vision ::= Off | On(follow cursor ::= off | on); changed 2026-12-12 from the boolean `metaocaml.stage.followCursor`. On a selection change, the perspective becomes the stage of the token under the cursor; it repaints only when the stage changes.
 
 ### 5.8 Build and layout
 - Repository root holds the real extension (`package.json`, `src/`, `syntaxes/`, `grammar/`, `Makefile`). `spike/` stays as reference and is deleted once the real version works.

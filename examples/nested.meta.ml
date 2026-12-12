@@ -1,4 +1,6 @@
 (* Nested quotes reach stage 2; escape-in-escape returns to stage 0. *)
+let o = 1
+let () = .<.<o>.>.
 let one = .<1>.
 let a = .<.~.<10>. * .~one + 1>.
 let two = .< .< 1 + 2 >. >.

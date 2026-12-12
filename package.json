@@ -104,10 +104,20 @@
           ],
           "description": "How code at stages earlier than the perspective is shown. Earlier code spliced into the perspective stage is always bold, in the theme's macro color."
         },
-        "metaocaml.stage.followCursor": {
-          "type": "boolean",
-          "default": true,
-          "description": "Start new buffers with the perspective following the stage under the cursor."
+        "metaocaml.stage.default": {
+          "type": "string",
+          "enum": [
+            "off",
+            "manual",
+            "followCursor"
+          ],
+          "enumDescriptions": [
+            "Stage-O-Vision off: normal colors, with only cross-stage persistent variables marked",
+            "Stage-O-Vision on at stage 0; change the stage with the commands or the status bar",
+            "Stage-O-Vision on, following the stage under the cursor"
+          ],
+          "default": "followCursor",
+          "markdownDescription": "Stage-O-Vision state for newly opened buffers. Each buffer can still be changed afterwards with the `MetaOCaml: Stage perspective …` commands or the status bar item."
         },
         "metaocaml.csp.bindingStageStyle": {
           "type": "string",

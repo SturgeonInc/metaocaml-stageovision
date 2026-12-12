@@ -4,7 +4,7 @@ UPSTREAM := $(GRAMMAR)/upstream
 UPSTREAM_TAG := v0.24.2
 WASM     := $(GRAMMAR)/tree-sitter-metaocaml.wasm
 
-.PHONY: grammar test test-grammar test-ts check-examples build package run clean
+.PHONY: grammar test test-grammar test-ts check-examples build package demo clean
 
 grammar: $(WASM)
 
@@ -57,7 +57,7 @@ build: node_modules $(WASM)
 package: build
 	npx vsce package --skip-license --allow-missing-repository
 
-run: build
+demo: build
 	code --extensionDevelopmentPath=$(CURDIR) $(CURDIR)/examples
 
 # --- Examples are real MetaOCaml; examples/invalid/ must be rejected ---

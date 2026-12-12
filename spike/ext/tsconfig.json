@@ -1,8 +1,0 @@
-{
-  "compilerOptions": {
-    "module": "node16", "target": "es2022", "outDir": "out", "rootDir": "src",
-    "strict": true, "sourceMap": true, "esModuleInterop": true, "skipLibCheck": true,
-    "moduleResolution": "node16", "lib": ["es2022", "dom"]
-  },
-  "include": ["src"]
-}

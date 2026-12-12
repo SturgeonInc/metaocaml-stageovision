@@ -9,7 +9,7 @@ import { computeOverlay, TOKEN_MODIFIERS, TOKEN_TYPES } from './overlay.ts';
 import type { Overlay } from './overlay.ts';
 import { stageAt } from './stages.ts';
 import type { Span } from './stages.ts';
-import { clampStage, PerspectiveStore, statusText, stepDown, stepUp } from './state.ts';
+import { clampStage, PerspectiveStore, type StageMode, statusText, stepDown, stepUp } from './state.ts';
 
 const LANG = 'metaocaml';
 const LEGEND = new vscode.SemanticTokensLegend([...TOKEN_TYPES], [...TOKEN_MODIFIERS]);
@@ -22,7 +22,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const dist = path.join(ctx.extensionPath, 'dist');
   let parser: Parser | undefined;
   const cache = new Map<string, { version: number; analysis: Analysis }>();
-  const store = new PerspectiveStore(() => config().get<boolean>('stage.followCursor', true));
+  const store = new PerspectiveStore(() => config().get<StageMode>('stage.default', 'followCursor'));
   const tokensChanged = new vscode.EventEmitter<void>();
   const diagnostics = vscode.languages.createDiagnosticCollection(LANG);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);

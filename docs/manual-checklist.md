@@ -1,6 +1,6 @@
 # Manual checklist: MetaOCaml Stage-O-Vision
 
-*Written by Claude, 2026-12-08. Run `make run`: it builds and opens a VS Code development window on `examples/`. Theme: One Monokai, with no user setting for `editor.semanticHighlighting.enabled`.*
+*Written by Claude, 2026-12-08. Run `make demo`: it builds and opens a VS Code development window on `examples/`. Theme: One Monokai, with no user setting for `editor.semanticHighlighting.enabled`.*
 
 1. **Base colors.** Open `power.meta.ml`. The status bar's language mode says MetaOCaml. Code has OCaml-like colors, and `.<`, `>.` and `.~` are colored as operators.
 2. **Semantic highlighting is forced on.** Click the status item `Stage-O-Vision: off` and choose Stage 0. The quote bodies take the theme's string color. If nothing changes, the `[metaocaml]` configuration default is not taking effect: tell Claude, and a fallback prompt will be added.

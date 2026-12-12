@@ -1,27 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampStage, PerspectiveStore, statusText, stepDown, stepUp } from '../src/state.ts';
+import { clampStage, initialState, PerspectiveStore, statusText, stepDown, stepUp } from '../src/state.ts';
 
 test('independent buffers', () => {
-  const s = new PerspectiveStore(() => false);
+  const s = new PerspectiveStore(() => 'off');
   s.set('a', { stage: 2 });
   assert.deepEqual(s.get('a'), { stage: 2, follow: false });
   assert.deepEqual(s.get('b'), { stage: undefined, follow: false });
 });
 
-test('default follow from setting', () => {
-  assert.equal(new PerspectiveStore(() => true).get('a').follow, true);
+test('default mode from setting', () => {
+  assert.deepEqual(new PerspectiveStore(() => 'followCursor').get('a'), { stage: undefined, follow: true });
+  assert.deepEqual(new PerspectiveStore(() => 'manual').get('a'), { stage: 0, follow: false });
+  assert.deepEqual(new PerspectiveStore(() => 'off').get('a'), { stage: undefined, follow: false });
+});
+
+test('initialState covers the three modes', () => {
+  assert.deepEqual(initialState('off'), { stage: undefined, follow: false });
+  assert.deepEqual(initialState('manual'), { stage: 0, follow: false });
+  assert.deepEqual(initialState('followCursor'), { stage: undefined, follow: true });
 });
 
 test('set reports change', () => {
-  const s = new PerspectiveStore(() => false);
+  const s = new PerspectiveStore(() => 'off');
   assert.equal(s.set('a', { stage: 1 }), true);
   assert.equal(s.set('a', { stage: 1 }), false);
   assert.equal(s.set('a', { follow: true }), true);
 });
 
 test('delete resets', () => {
-  const s = new PerspectiveStore(() => false);
+  const s = new PerspectiveStore(() => 'off');
   s.set('a', { stage: 3, follow: true });
   s.delete('a');
   assert.deepEqual(s.get('a'), { stage: undefined, follow: false });
