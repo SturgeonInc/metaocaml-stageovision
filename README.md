@@ -4,21 +4,21 @@
 A VS Code extension for syntax highlighting MetaOCaml files (`.meta.ml`). Color code by its stage relative to your cursor to suffer your meta language meta programs from all new **Stage Perspectives**!
 > **NOTE**: This project is a concept demo. So, although it would be nice if it helps you write, debug, or understand some piece of MetaOCaml code, please understand this project is limited in the quality assurances and scope it can offer
 
-![](https://raw.githubusercontent.com/fisherman/staged-syntax-highlighting/main/media/demo.gif)
+![](https://raw.githubusercontent.com/SturgeonInc/metaocaml-stageovision/master/media/demo.gif)
 
 By default, the stage perspective is set based on the expression under your cursor. You can also set the perspective from the status bar item, the Command Palette (`MetaOCaml: Stage perspective …`), or `Ctrl+Alt+Up` / `Ctrl+Alt+Down`.
 
 ### CSP? *See* SP!!
 Cross stage persistent variables have a whole wardrobe of outfits for the occasion(s)
 
-![](https://raw.githubusercontent.com/fisherman/staged-syntax-highlighting/main/media/csp.gif)
+![](https://raw.githubusercontent.com/SturgeonInc/metaocaml-stageovision/master/media/csp.gif)
 
 ### Enough of that wibbly wobbly timey wimey nonsense!
-![](https://raw.githubusercontent.com/fisherman/staged-syntax-highlighting/main/media/error.gif)
+![](https://raw.githubusercontent.com/SturgeonInc/metaocaml-stageovision/master/media/error.gif)
 
 ### "No thanks, just the regular for me, please."
 For those with only the most austerely vanilla tastes, Stage-O-Vision's **Stage Perspectives** may be disabled to leave behind regular syntax highlighting for MetaOCaml.
-![](https://raw.githubusercontent.com/fisherman/staged-syntax-highlighting/main/media/no-sov.png)
+![](https://raw.githubusercontent.com/SturgeonInc/metaocaml-stageovision/master/media/no-sov.png)
 
 
 ## Building, Installing
