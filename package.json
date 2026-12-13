@@ -1,7 +1,7 @@
 {
   "name": "metaocaml-stage-o-vision",
   "displayName": "MetaOCaml Stage-O-Vision",
-  "description": "MetaOCaml highlighting with a per-buffer stage perspective",
+  "description": "Dynamic MetaOCaml syntax highlighting based on a selected stage",
   "version": "0.0.1",
   "publisher": "local",
   "private": true,
@@ -59,6 +59,11 @@
         "id": "stageSplice",
         "superType": "macro",
         "description": "Earlier-stage code spliced into the perspective stage (`.~e`); shown in the macro color, bold"
+      },
+      {
+        "id": "stageQuote",
+        "superType": "string",
+        "description": "The `.<` and `>.` of a quote at the perspective stage: a code literal, shown in the string color (bold with `metaocaml.stage.boldQuote`)"
       }
     ],
     "semanticTokenModifiers": [
@@ -79,6 +84,9 @@
           ],
           "stageSplice": [
             "entity.name.function.preprocessor"
+          ],
+          "stageQuote": [
+            "string.quoted"
           ]
         }
       }
@@ -129,6 +137,11 @@
           ],
           "default": "dottedUnderlineItalic",
           "description": "How cross-stage persistent variables are marked when the perspective stage sends their value on to a later stage (from their binder's stage up to, not including, their use stage), or when the perspective is off."
+        },
+        "metaocaml.stage.boldQuote": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the .< and >. of quotes written at the perspective stage in bold, to tell them apart from the brackets of quotes nested inside them."
         }
       }
     },

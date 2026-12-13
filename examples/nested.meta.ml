@@ -1,9 +1,9 @@
 (* Nested quotes reach stage 2; escape-in-escape returns to stage 0. *)
 let csp = 1
 (* CSP - note highlighting for lifting vs receiving *)
-let () = .<42 * csp>.
+let _ = .<42 * csp>.
 (* passthrough-CSP - note highlighting when lifting AND receiving *)
-let () = .<42 * .<42 * csp>.>.
+let _ = .<.<42 * csp>.>.
 
 let one = .<1>.
 let a = .<.~.<10>. * .~one + 1>.

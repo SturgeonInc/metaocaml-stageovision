@@ -28,7 +28,7 @@ test('n=0 colors quote body later', async () => {
   const o = await overlay(text, 0);
   assert.equal(tokenAt(text, o, '+')?.type, 'stageLater');
   assert.equal(tokenAt(text, o, '1')?.type, 'stageLater');
-  assert.equal(tokenAt(text, o, '.<'), undefined);
+  assert.equal(tokenAt(text, o, '.<')?.type, 'stageQuote');
 });
 
 test('n=1 colors outer earlier', async () => {
@@ -80,7 +80,7 @@ test('csp passing through a middle stage is both received and sent', async () =>
   assert.deepEqual(await marks(2), { use: [span], binding: [], type: 'variable' });
 });
 
-test('delimiters around perspective-stage code fade; those inside it do not', async () => {
+test('quotes around perspective-stage code fade; quotes at it look like strings', async () => {
   const text = 'let t = .< .< 1 >. >.';
   const at2 = await overlay(text, 2);
   for (const [d, i] of [['.<', 0], ['.<', 1], ['>.', 0], ['>.', 1]] as const) {
@@ -88,15 +88,24 @@ test('delimiters around perspective-stage code fade; those inside it do not', as
   }
   const at1 = await overlay(text, 1);
   assert.equal(tokenAt(text, at1, '.<', 0)?.type, 'stageEarlier');
-  assert.equal(tokenAt(text, at1, '.<', 1), undefined);
+  assert.equal(tokenAt(text, at1, '.<', 1)?.type, 'stageQuote');
+  assert.equal(tokenAt(text, at1, '>.', 0)?.type, 'stageQuote');
+  assert.equal(tokenAt(text, at1, '>.', 1)?.type, 'stageEarlier');
   const at0 = await overlay(text, 0);
-  assert.equal(tokenAt(text, at0, '.<', 0), undefined);
+  assert.equal(tokenAt(text, at0, '.<', 0)?.type, 'stageQuote');
+  assert.equal(tokenAt(text, at0, '>.', 1)?.type, 'stageQuote');
   assert.equal(tokenAt(text, at0, '.<', 1)?.type, 'stageLater');
-  // An escape around stage-0 code inside a quote fades too; its operand does not.
+  // An escape back to stage 0 inside a stage-0 quote is like string interpolation: it keeps
+  // the grammar's operator color (no token), and so does its operand.
   const esc = 'let p x = .< .~x + 1 >.';
   const e0 = await overlay(esc, 0);
-  assert.equal(tokenAt(esc, e0, '.~')?.type, 'stageEarlier');
+  assert.equal(tokenAt(esc, e0, '.~'), undefined);
   assert.equal(tokenAt(esc, e0, 'x', 1), undefined);
+  assert.equal(tokenAt(esc, e0, '.<')?.type, 'stageQuote');
+  // Seen from stage 1, the same quote fades and the escape is a splice.
+  const e1 = await overlay(esc, 1);
+  assert.equal(tokenAt(esc, e1, '.<')?.type, 'stageEarlier');
+  assert.equal(tokenAt(esc, e1, '.~')?.type, 'stageSplice');
 });
 
 /** Whether column `c` on line 0 lies in a splice mark. */

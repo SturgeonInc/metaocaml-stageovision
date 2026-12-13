@@ -2,24 +2,30 @@
 GRAMMAR  := grammar
 UPSTREAM := $(GRAMMAR)/upstream
 UPSTREAM_TAG := v0.24.2
+# Stamp named after the tag: bumping the tag makes it missing, so the clone is redone.
+UPSTREAM_STAMP := $(UPSTREAM)/.pinned-$(UPSTREAM_TAG)
 WASM     := $(GRAMMAR)/tree-sitter-metaocaml.wasm
+
+.DEFAULT_GOAL := package
 
 .PHONY: grammar test test-grammar test-ts check-examples build package demo clean
 
 grammar: $(WASM)
 
-$(UPSTREAM):
-	git clone --quiet --depth 1 --branch $(UPSTREAM_TAG) https://github.com/tree-sitter/tree-sitter-ocaml $@
+$(UPSTREAM_STAMP):
+	rm -rf $(UPSTREAM)
+	git clone --quiet --depth 1 --branch $(UPSTREAM_TAG) https://github.com/tree-sitter/tree-sitter-ocaml $(UPSTREAM)
+	touch $@
 
 # Upstream's external scanner, with its symbols renamed for the new grammar name
 # and its header include rewritten to resolve from grammar/src/.
-$(GRAMMAR)/src/scanner.c: | $(UPSTREAM)
+$(GRAMMAR)/src/scanner.c: $(UPSTREAM_STAMP)
 	mkdir -p $(dir $@)
 	sed -e 's/tree_sitter_ocaml_/tree_sitter_metaocaml_/g' \
 	    -e 's|"../../../common/scanner.h"|"../upstream/common/scanner.h"|' \
 	    $(UPSTREAM)/grammars/ocaml/src/scanner.c > $@
 
-$(GRAMMAR)/src/parser.c: $(GRAMMAR)/grammar.js | $(UPSTREAM)
+$(GRAMMAR)/src/parser.c: $(GRAMMAR)/grammar.js $(UPSTREAM_STAMP)
 	cd $(GRAMMAR) && tree-sitter generate
 
 $(WASM): $(GRAMMAR)/src/parser.c $(GRAMMAR)/src/scanner.c

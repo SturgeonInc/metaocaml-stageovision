@@ -7,7 +7,7 @@ import type { Pos, Span, StagedLeaf } from './stages.ts';
  * Legend order for the semantic tokens provider. CSP uses at their own stage are the
  * standard `variable` type, so themes give them their readonly (constant) color.
  */
-export const TOKEN_TYPES = ['stageLater', 'stageEarlier', 'variable', 'stageSplice'] as const;
+export const TOKEN_TYPES = ['stageLater', 'stageEarlier', 'variable', 'stageSplice', 'stageQuote'] as const;
 export type TokenType = typeof TOKEN_TYPES[number];
 /**
  * Legend order for modifiers: bit i of a token's modifier set is TOKEN_MODIFIERS[i].
@@ -60,13 +60,19 @@ function* linePieces(s: Span, lineLength: (line: number) => number) {
 }
 
 /**
- * Stage relation of a leaf to perspective n. A delimiter spans its outer and inner stage;
- * one whose inner side is n (the quote or escape around stage-n code) fades like earlier code,
- * so the stage-n code reads as standalone. Any other delimiter has both its stages on the
- * same side of n (they differ by one and neither is n), so its outer stage decides.
+ * Stage relation of a leaf to perspective n. A delimiter spans its outer and inner stage.
+ * Seen from n, a quote at n (`.<` `>.` around stage n+1 code) is a code literal, colored like
+ * a string ('quote'), and an escape from it back to n (`.~` around stage-n code) is like string
+ * interpolation: an operator ('same'). The quote around stage-n code fades like earlier code,
+ * so the stage-n code reads as standalone. Any other delimiter has both its stages on the same
+ * side of n (they differ by one and neither is n), so its outer stage decides.
  */
-function relation(leaf: StagedLeaf, n: number): 'earlier' | 'same' | 'later' {
-  if (leaf.inner === n) return 'earlier';
+function relation(leaf: StagedLeaf, n: number): 'earlier' | 'same' | 'later' | 'quote' {
+  if (leaf.inner !== undefined && leaf.text !== '.~') {
+    if (leaf.inner === n) return 'earlier';
+    if (leaf.stage === n) return 'quote';
+  }
+  if (leaf.inner === n) return 'same';
   return leaf.stage < n ? 'earlier' : leaf.stage > n ? 'later' : 'same';
 }
 
@@ -127,6 +133,7 @@ export function computeOverlay(
     } else {
       const rel = relation(leaf, n);
       if (rel === 'later') push(leaf, 'stageLater');
+      else if (rel === 'quote') push(leaf, 'stageQuote');
       else if (rel === 'earlier') {
         if (opts.earlierStyle === 'plain') out.plain.push(bare(leaf));
         else push(leaf, 'stageEarlier');

@@ -6,7 +6,7 @@ import { createParser } from './parser.ts';
 import { analyzeText } from './analysis.ts';
 import type { Analysis } from './analysis.ts';
 import { computeOverlay, TOKEN_MODIFIERS, TOKEN_TYPES } from './overlay.ts';
-import type { Overlay } from './overlay.ts';
+import type { Overlay, TokenType } from './overlay.ts';
 import { stageAt } from './stages.ts';
 import type { Span } from './stages.ts';
 import { clampStage, PerspectiveStore, type StageMode, statusText, stepDown, stepUp } from './state.ts';
@@ -38,6 +38,9 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   const laterDeco = vscode.window.createTextEditorDecorationType({ fontStyle: 'italic' });
   // Splice color comes from the stageSplice semantic token (macro); only the weight is a decoration.
   const spliceDeco = vscode.window.createTextEditorDecorationType({ fontWeight: 'bold' });
+  // With metaocaml.stage.boldQuote, the .< >. of a quote at the perspective stage (string-colored
+  // stageQuote tokens) are bold, to tell them apart from the brackets of quotes nested inside.
+  const quoteDeco = vscode.window.createTextEditorDecorationType({ fontWeight: 'bold' });
   let markDeco = createMarkDecoration();
   function createMarkDecoration(): vscode.TextEditorDecorationType {
     // A CSP use whose value is sent on sits in later-stage code, which is italic too.
@@ -74,8 +77,10 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
     editor.setDecorations(markDeco, o ? o.bindingMarks.map(toRange) : []);
     editor.setDecorations(useDeco, o ? o.useMarks.map(toRange) : []);
     editor.setDecorations(spliceDeco, o ? o.spliceMarks.map(toRange) : []);
-    editor.setDecorations(laterDeco, o ? o.tokens.filter(t => t.type === 'stageLater')
-      .map(t => new vscode.Range(t.line, t.character, t.line, t.character + t.length)) : []);
+    const rangesOf = (type: TokenType) => o ? o.tokens.filter(t => t.type === type)
+      .map(t => new vscode.Range(t.line, t.character, t.line, t.character + t.length)) : [];
+    editor.setDecorations(laterDeco, rangesOf('stageLater'));
+    editor.setDecorations(quoteDeco, config().get<boolean>('stage.boldQuote', false) ? rangesOf('stageQuote') : []);
   }
 
   function updateStatus(): void {
@@ -200,7 +205,7 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
       repaint();
     }),
     { dispose: () => markDeco.dispose() },
-    plainDeco, useDeco, laterDeco, spliceDeco, tokensChanged, diagnostics, status,
+    plainDeco, useDeco, laterDeco, spliceDeco, quoteDeco, tokensChanged, diagnostics, status,
   );
 
   parser = await createParser(path.join(dist, 'tree-sitter-metaocaml.wasm'), dist);
